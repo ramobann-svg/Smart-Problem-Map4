@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Problem Map</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="authScreen" class="auth-screen">
+    <div class="auth-card">
+        <div class="brand-mark">SPM</div>
+        <h1>Smart Problem Map</h1>
+        <p>Şəhər problemlərini bildir, xəritədə izlə və xal qazan.</p>
+
+        <div class="tabs">
+            <button id="loginTab" class="tab active" onclick="showAuthForm('login')">Giriş</button>
+            <button id="registerTab" class="tab" onclick="showAuthForm('register')">Qeydiyyat</button>
+        </div>
+
+        <div id="loginForm">
+            <label>İstifadəçi adı:</label>
+            <input type="text" id="loginUsername" placeholder="Məsələn: ramiz">
+
+            <label>Şifrə:</label>
+            <input type="password" id="loginPassword" placeholder="Şifrə">
+
+            <button onclick="login()">Daxil ol</button>
+        </div>
+
+        <div id="registerForm" style="display:none;">
+            <label>Ad Soyad:</label>
+            <input type="text" id="registerFullName" placeholder="Məsələn: Ramiz Abdullayev">
+
+            <label>İstifadəçi adı:</label>
+            <input type="text" id="registerUsername" placeholder="Məsələn: ramiz">
+
+            <label>Şifrə:</label>
+            <input type="password" id="registerPassword" placeholder="Minimum 4 simvol">
+
+            <label>Rol:</label>
+            <select id="registerRole">
+                <option value="citizen">Vətəndaş</option>
+                <option value="admin">Admin</option>
+            </select>
+
+            <label id="adminCodeLabel" style="display:none;">Admin qeydiyyat kodu:</label>
+            <input type="password" id="adminRegisterCode" placeholder="Admin kodu" style="display:none;">
+
+            <button onclick="register()">Qeydiyyatdan keç</button>
+        </div>
+
+        <p class="small-note">Demo admin: <b>admin / 1234</b>. Real sistemdə Firebase Auth lazımdır.</p>
+    </div>
+</div>
+
+<div id="appScreen" style="display:none;">
+
+<header>
+    <div class="hero-glow"></div>
+    <div class="hero-content">
+        <span class="hero-badge">Civic Tech • Smart City • Reward System</span>
+        <h1>Smart Problem Map</h1>
+        <p>Şəhər problemlərini xəritə üzərində bildir, izlənən prosesə çevir və həll olunan problemlərə görə xal qazan.</p>
+
+        <div class="user-bar">
+            <span id="activeUserInfo">İstifadəçi: -</span>
+            <button onclick="logout()">Çıxış</button>
+        </div>
+    </div>
+</header>
+
+<main>
+
+    <section class="stats">
+        <div class="stat-box">
+            <h3 id="totalProblems">0</h3>
+            <p><span>📍</span> Ümumi problemlər</p>
+        </div>
+
+        <div class="stat-box">
+            <h3 id="reviewProblems">0</h3>
+            <p><span>🔎</span> Baxılır</p>
+        </div>
+
+        <div class="stat-box">
+            <h3 id="solvedProblems">0</h3>
+            <p><span>✅</span> Həll edilənlər</p>
+        </div>
+
+        <div class="stat-box" id="totalPointsBox">
+            <h3 id="totalPoints">0</h3>
+            <p><span>🏆</span> Toplam xal</p>
+        </div>
+    </section>
+
+    <section class="card" id="citizenForm">
+        <h2>Problem bildir</h2>
+
+        <label>Problem növü:</label>
+        <select id="problemType">
+            <option value="Su basması">Su basması</option>
+            <option value="Yol çuxuru">Yol çuxuru</option>
+            <option value="Zibil problemi">Zibil problemi</option>
+            <option value="İşıq problemi">İşıq problemi</option>
+            <option value="Açıq lyuk">Açıq lyuk</option>
+        </select>
+
+        <label>Açıqlama:</label>
+        <textarea id="description" placeholder="Problemi qısa izah et..."></textarea>
+
+        <label>Ünvan:</label>
+        <input type="text" id="location" placeholder="Məsələn: Nərimanov, Təbriz küçəsi">
+
+        <button type="button" onclick="getUserLocation()">Mövqeyimi götür</button>
+        <button type="button" onclick="openMapFromForm()">Xəritədən yer seç</button>
+        <button type="button" onclick="clearSelectedLocation()">Seçilmiş yeri sil</button>
+
+        <p id="gpsInfo">Yer seçilməyib. GPS götür və ya xəritədə nöqtə seç.</p>
+
+        <label>Şəkil əlavə et:</label>
+        <input type="file" id="problemImage" accept="image/*">
+
+        <button onclick="addProblem()">Göndər</button>
+    </section>
+
+    <section class="card map-card" id="mapCard">
+        <div class="map-head">
+            <h2>Problem xəritəsi</h2>
+            <button class="map-toggle-btn" onclick="toggleMap()">Xəritəni aç</button>
+        </div>
+        <div id="mapWrap" style="display:none;">
+            <div id="map"></div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Filtrləmə paneli</h2>
+
+        <label>Statusa görə filter:</label>
+        <select id="statusFilter" onchange="renderProblems()">
+            <option value="Hamısı">Hamısı</option>
+            <option value="Gözləmədə">Gözləmədə</option>
+            <option value="Baxılır">Baxılır</option>
+            <option value="Həll edildi">Həll edildi</option>
+            <option value="Rədd edildi">Rədd edildi</option>
+        </select>
+
+        <label>Prioritetə görə filter:</label>
+        <select id="priorityFilter" onchange="renderProblems()">
+            <option value="Hamısı">Hamısı</option>
+            <option value="Kritik">Kritik</option>
+            <option value="Yüksək">Yüksək</option>
+            <option value="Orta">Orta</option>
+            <option value="Aşağı">Aşağı</option>
+        </select>
+
+        <button onclick="resetFilters()">Filterləri sıfırla</button>
+        <button id="exportBtn" onclick="exportCSV()">CSV hesabat yüklə</button>
+        <button id="clearImagesBtn" onclick="clearOnlyImages()" class="delete-btn">Yalnız şəkilləri sıfırla</button>
+    </section>
+
+    <section class="card">
+        <h2>Bildirilən problemlər</h2>
+        <div id="problemList"></div>
+    </section>
+
+    <section class="card" id="rewardCard">
+        <h2>Mükafat sistemi</h2>
+        <p>Sənin xalın: <strong id="points">0</strong></p>
+    </section>
+
+    <section class="card">
+        <h2>Reytinq cədvəli</h2>
+        <ol id="leaderboard">
+            <li>Hələ xal qazanan yoxdur</li>
+        </ol>
+    </section>
+
+</main>
+</div>
+
+<script src="app.js"></script>
+
+</body>
+</html>
